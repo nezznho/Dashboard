@@ -85,56 +85,105 @@ class ProductController extends Controller
 
     public function queries(): JsonResponse
     {
+        // =========================================================
+        // A. RETRIEVING DATA
+        // =========================================================
+        // Get the name and price of all products.
         $nameAndPrice = Product::select('name', 'price')->get();
+
+        // Load products with their category (avoids N+1 queries).
         $productsWithCategory = Product::with('category')->get();
-        $productsOrderedByPrice = Product::select('id', 'name')->orderBy('price')->get();
-        $firstFiveProducts = Product::with('category')->limit(5)->get();
-        $priceGreaterThanOrEqual = Product::where('price', '>=', 3)->get();
-        $electronics = Product::with('category')
-            ->whereHas('category', fn ($query) => $query->where('name', 'Electronics'))
+
+        // Get the product id and name, ordered by price ascending.
+        $productsOrderedByPrice = Product::select('id', 'name', 'price')
+            ->orderBy('price', 'asc')
             ->get();
 
+        // Get the first 5 rows from the products table.
+        $firstFiveProducts = Product::limit(5)->get();
+
+        // =========================================================
+        // B. FILTERING DATA
+        // =========================================================
+        // Get products with a price more than or equal to 3.
+        $priceGreaterThanOrEqual = Product::where('price', '>=', 3)->get();
+
+        // Get products in the 'Electronics' category.
+        $electronics = Product::whereHas('category', function ($q) {
+            $q->where('name', 'Electronics');
+        })->get();
+
+        // =========================================================
+        // C. AGGREGATING DATA
+        // =========================================================
+        // Get the total price across all products.
+        $totalPrice = Product::sum('price');
+
+        // Get the average price per product.
+        $averagePrice = round(Product::avg('price'), 2);
+
+        // Get the product with the highest price.
+        $highestPrice = Product::max('price');
+
+        // Get the product with the lowest price.
+        $lowestPrice = Product::min('price');
+
+        // =========================================================
+        // D. GROUPING, FILTERING, AND SORTING
+        // =========================================================
+        // Get the total price of products for each category.
         $totalPricePerCategory = Product::join('categories', 'products.category_id', '=', 'categories.id')
             ->select('categories.name', DB::raw('SUM(products.price) as total_price'))
             ->groupBy('categories.name')
             ->get();
+
+        // Get the average price for each category.
         $averagePricePerCategory = Product::join('categories', 'products.category_id', '=', 'categories.id')
             ->select('categories.name', DB::raw('AVG(products.price) as avg_price'))
             ->groupBy('categories.name')
             ->get();
+
+        // Get the product with the lowest price per category.
         $lowestPricePerCategory = Product::join('categories', 'products.category_id', '=', 'categories.id')
             ->select('categories.name', DB::raw('MIN(products.price) as min_price'))
             ->groupBy('categories.name')
             ->get();
+
+        // Get the average price per category, sorted ascending.
         $averagePriceSorted = Product::join('categories', 'products.category_id', '=', 'categories.id')
             ->select('categories.name', DB::raw('AVG(products.price) as avg_price'))
             ->groupBy('categories.name')
-            ->orderBy('avg_price')
+            ->orderBy('avg_price', 'asc')
             ->get();
+
+        // Get the average price for 'Electronics' and 'Books' categories.
         $electronicsAndBooks = Product::join('categories', 'products.category_id', '=', 'categories.id')
             ->whereIn('categories.name', ['Electronics', 'Books'])
             ->select('categories.name', DB::raw('AVG(products.price) as avg_price'))
             ->groupBy('categories.name')
             ->get();
 
-        return $this->success('Query results retrieved successfully', [
-            'name_and_price' => $nameAndPrice,
-            'products_with_category' => $productsWithCategory,
-            'products_ordered_by_price' => $productsOrderedByPrice,
-            'first_five_products' => $firstFiveProducts,
-            'price_greater_than_or_equal_to_3' => $priceGreaterThanOrEqual,
-            'electronics_products' => $electronics,
-            'aggregates' => [
-                'total_price' => Product::sum('price'),
-                'average_price' => Product::avg('price'),
-                'highest_price' => Product::max('price'),
-                'lowest_price' => Product::min('price'),
-            ],
-            'total_price_per_category' => $totalPricePerCategory,
-            'average_price_per_category' => $averagePricePerCategory,
-            'lowest_price_per_category' => $lowestPricePerCategory,
-            'average_price_sorted' => $averagePriceSorted,
-            'electronics_and_books_average' => $electronicsAndBooks,
+        $queryResults = [
+            'nameAndPrice' => $nameAndPrice,
+            'productsWithCategory' => $productsWithCategory,
+            'productsOrderedByPrice' => $productsOrderedByPrice,
+            'firstFiveProducts' => $firstFiveProducts,
+            'priceGreaterThanOrEqual' => $priceGreaterThanOrEqual,
+            'electronics' => $electronics,
+            'totalPrice' => $totalPrice,
+            'averagePrice' => $averagePrice,
+            'highestPrice' => $highestPrice,
+            'lowestPrice' => $lowestPrice,
+            'totalPricePerCategory' => $totalPricePerCategory,
+            'averagePricePerCategory' => $averagePricePerCategory,
+            'lowestPricePerCategory' => $lowestPricePerCategory,
+            'averagePriceSorted' => $averagePriceSorted,
+            'electronicsAndBooks' => $electronicsAndBooks,
+        ];
+
+        return response()->json([
+            'message' => 'Query results retrieved successfully',
+            'data' => $queryResults,
         ]);
     }
 }

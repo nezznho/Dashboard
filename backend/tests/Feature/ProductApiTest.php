@@ -66,7 +66,9 @@ class ProductApiTest extends TestCase
 
         $this->getJson('/api/v1/products/queries')
             ->assertOk()
-            ->assertJsonPath('data.aggregates.total_price', 25)
-            ->assertJsonPath('data.electronics_products.0.category.name', 'Electronics');
+            ->assertJsonPath('data.totalPrice', 25)
+            ->assertJsonPath('data.averagePrice', 12.5)
+            ->assertJsonCount(2, 'data.electronics')
+            ->assertJsonPath('data.totalPricePerCategory.0.name', 'Electronics');
     }
 }
