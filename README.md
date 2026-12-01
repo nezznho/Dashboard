@@ -22,14 +22,17 @@ In a second terminal:
 ```powershell
 cd backend
 composer install
+copy .env.example .env
 php artisan key:generate
 php artisan migrate --seed
 php artisan serve
 ```
 
+`.env` is not committed, so `copy .env.example .env` is required on a fresh clone (use `cp` on macOS/Linux). When `migrate` asks to create the SQLite database, answer **yes**.
+
 Open the Vite URL (`http://localhost:3000`). Vite proxies `/api` requests to `http://127.0.0.1:8001` (`SERVER_PORT=8001` in `backend/.env`; port 8000 is often taken by Windows/IIS).
 
-The default Laravel database is SQLite. The seeder creates five product categories, 2,000 products, users, addresses, orders, order items, and reviews.
+The default Laravel database is SQLite. The seeder creates five product categories, 2,000 products, users, addresses, orders, order items, and reviews. It uses a fixed random seed, so every clone gets the same data and the same charts. To reset to that data, run `php artisan migrate:fresh --seed`.
 
 ## API endpoints
 

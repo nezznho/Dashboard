@@ -16,6 +16,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Fixed seed so every clone generates the same products, prices and charts.
+        // Random picks go through fake(), not recycle()/->random(), which use an unseedable generator.
+        fake()->seed(2026);
+
         DB::transaction(function (): void {
             $categories = collect([
                 ['name' => 'Electronics', 'description' => 'Everyday technology and accessories.'],
@@ -25,7 +29,9 @@ class DatabaseSeeder extends Seeder
                 ['name' => 'Sports', 'description' => 'Gear for training and outdoor activities.'],
             ])->map(fn (array $category) => Category::factory()->create($category));
 
-            $products = Product::factory(2000)->recycle($categories)->create();
+            $products = Product::factory(2000)
+                ->state(fn () => ['category_id' => fake()->randomElement($categories->all())->id])
+                ->create();
             $users = User::factory(20)->create();
 
             $users->each(function (User $user): void {
@@ -37,13 +43,13 @@ class DatabaseSeeder extends Seeder
             });
 
             $orders->each(function (Order $order) use ($products): void {
-                $products->random(fake()->numberBetween(1, 4))->each(function (Product $product) use ($order): void {
+                collect(fake()->randomElements($products->all(), fake()->numberBetween(1, 4)))->each(function (Product $product) use ($order): void {
                     OrderProduct::factory()->for($order)->for($product)->create();
                 });
             });
 
             $products->each(function (Product $product) use ($users): void {
-                $users->random(fake()->numberBetween(0, 8))->each(function (User $user) use ($product): void {
+                collect(fake()->randomElements($users->all(), fake()->numberBetween(0, 8)))->each(function (User $user) use ($product): void {
                     Review::factory()->for($user)->for($product)->create();
                 });
             });
